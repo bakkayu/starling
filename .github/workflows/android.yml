@@ -142,10 +142,42 @@ jobs:
           for apk in "$RUNNER_TEMP"/native/starling-*.apk; do
             cp "$apk" "target/android/$(basename "${apk%.apk}")-$(echo $MODS | tr ' ' '-').apk"
           done
+      - name: Verify legacy APK (API 25, ARMv7, signature, no AAudio)
+        if: inputs.native_mods == ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=target/android/starling-dev-0.9.0-legacy.1-armeabi-v7a.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          test -f "$apk"
+          "$tools/aapt2" dump badging "$apk" | tee target/android/legacy-badging.txt
+          grep -Fx "sdkVersion:'25'" target/android/legacy-badging.txt
+          python3 - "$apk" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              libs = [n for n in z.namelist() if n.startswith("lib/") and n.endswith(".so")]
+              assert libs, "APK has no native libraries"
+              assert all(n.split("/")[1] == "armeabi-v7a" for n in libs), libs
+              assert "lib/armeabi-v7a/libhorizon_android.so" in libs, libs
+          PY
+          "$tools/apksigner" verify --min-sdk-version 25 --verbose "$apk"
+          readelf="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          "$readelf" -h -d target/android/libhorizon_android.so | tee target/android/legacy-elf.txt
+          grep -E 'Class:[[:space:]]+ELF32' target/android/legacy-elf.txt
+          grep -E 'Machine:[[:space:]]+ARM([[:space:]]|$)' target/android/legacy-elf.txt
+          if grep -qi 'libaaudio\.so' target/android/legacy-elf.txt; then
+            echo "Unexpected dependency on AAudio"
+            exit 1
+          fi
+          sha256sum "$apk" | tee target/android/legacy-sha256.txt
       - uses: actions/upload-artifact@v4
         with:
           name: starling-apk-${{ matrix.abi }}
-          path: target/android/starling-*.apk
+          path: |
+            target/android/starling-*.apk
+            target/android/legacy-badging.txt
+            target/android/legacy-elf.txt
+            target/android/legacy-sha256.txt
           if-no-files-found: error
           # A test build with the release key installs over a release: anyone may download a public
           # repository's artifacts, so it goes after a day.
