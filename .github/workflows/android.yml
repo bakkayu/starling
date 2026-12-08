@@ -13,10 +13,7 @@ name: android
 # horizon-debug, password android); a tag elsewhere publishes nothing.
 on:
   push:
-    branches: [android, starling, integration]
-    tags: ['v*']
-  pull_request:
-    types: [opened, synchronize, reopened]
+    branches: [android7-armv7]
   workflow_dispatch:
     inputs:
       keep_symbols:
@@ -49,10 +46,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { abi: arm64-v8a, target: aarch64-linux-android }
           - { abi: armeabi-v7a, target: armv7-linux-androideabi }
-          - { abi: x86, target: i686-linux-android }
-          - { abi: x86_64, target: x86_64-linux-android }
     # The release key's environment, for a release build only (none otherwise).
     environment: ${{ (github.repository == 'starling-client/starling' && (startsWith(github.ref, 'refs/tags/v') || inputs.release_key)) && 'release' || '' }}
     runs-on: ubuntu-latest
@@ -81,7 +75,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: android-${{ matrix.abi }}
-          save-if: ${{ github.ref == 'refs/heads/android' || github.ref == 'refs/heads/starling' }}
+          save-if: ${{ github.ref == 'refs/heads/android7-armv7' }}
       - name: Unpack the release key
         if: env.RELEASE_BUILD == 'true'
         env:
@@ -129,7 +123,7 @@ jobs:
           HORIZON_ANDROID_KEY_PASSWORD: ${{ secrets.STARLING_KEY_PASSWORD }}
           MODS: ${{ inputs.native_mods }}
           PROFILE: ${{ env.RELEASE_BUILD == 'true' && 'fast' || 'quick' }}
-          VARIANT: ${{ env.PREVIEW == 'true' && '--preview' || '' }}
+          VARIANT: --dev
         # Releases with the fast profile (fewer codegen units: a little quicker in game). With native mods, the APK
         # native_build.sh makes, named after them.
         run: |

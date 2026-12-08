@@ -22,11 +22,7 @@ import android.net.Network;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.CombinedVibration;
 import android.os.Environment;
-import android.os.VibrationEffect;
-import android.os.Vibrator;
-import android.os.VibratorManager;
 import android.provider.DocumentsContract;
 import android.text.InputType;
 import android.text.SpannableStringBuilder;
@@ -312,6 +308,9 @@ public class StarlingActivity extends NativeActivity {
      * motion, through NativeActivity's input queue like every other event.
      */
     public void capturePointer(final boolean capture) {
+        if (Build.VERSION.SDK_INT < 26) {
+            return; // Pointer capture was added in Android 8.0.
+        }
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
@@ -328,7 +327,9 @@ public class StarlingActivity extends NativeActivity {
 
     @Override
     public void onPointerCaptureChanged(boolean hasCapture) {
-        super.onPointerCaptureChanged(hasCapture);
+        if (Build.VERSION.SDK_INT >= 26) {
+            super.onPointerCaptureChanged(hasCapture);
+        }
         // Lost while the game holds it (the window's focus went): the game lets go too.
         if (!hasCapture && pointerWanted) {
             pointerWanted = false;
@@ -355,33 +356,7 @@ public class StarlingActivity extends NativeActivity {
      */
     @SuppressWarnings("deprecation")
     public void vibratePad(int deviceId, int millis, int strong, int weak) {
-        InputDevice device = InputDevice.getDevice(deviceId);
-        if (device == null || millis <= 0) {
-            return;
-        }
-        if (Build.VERSION.SDK_INT >= 31) {
-            VibratorManager motors = device.getVibratorManager();
-            int[] ids = motors.getVibratorIds();
-            CombinedVibration.ParallelCombination all = CombinedVibration.startParallel();
-            boolean any = false;
-            for (int i = 0; i < ids.length; i++) {
-                // A pad's first motor is its heavy one (the evdev rumble's strong magnitude).
-                int level = Math.min(i == 0 ? strong : weak, 255);
-                if (level > 0) {
-                    all.addVibrator(ids[i], VibrationEffect.createOneShot(millis, level));
-                    any = true;
-                }
-            }
-            if (any) {
-                motors.vibrate(all.combine());
-            }
-            return;
-        }
-        Vibrator motor = device.getVibrator();
-        int level = Math.min(Math.max(strong, weak), 255);
-        if (motor.hasVibrator() && level > 0) {
-            motor.vibrate(VibrationEffect.createOneShot(millis, level));
-        }
+        // Disabled intentionally for the Android 7.1 compatibility build.
     }
 
     /** The sensors, for the gyroscope the touch controls can aim with. */
@@ -456,22 +431,7 @@ public class StarlingActivity extends NativeActivity {
      */
     @SuppressWarnings("deprecation")
     public void vibrate(int millis) {
-        Vibrator motor;
-        if (Build.VERSION.SDK_INT >= 31) {
-            VibratorManager motors =
-                (VibratorManager) getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
-            motor = motors == null ? null : motors.getDefaultVibrator();
-        } else {
-            motor = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
-        }
-        if (motor == null || !motor.hasVibrator()) {
-            return;
-        }
-        if (millis <= 0) {
-            motor.cancel();
-        } else {
-            motor.vibrate(VibrationEffect.createOneShot(millis, VibrationEffect.DEFAULT_AMPLITUDE));
-        }
+        // Disabled intentionally for the Android 7.1 compatibility build.
     }
 
     @Override

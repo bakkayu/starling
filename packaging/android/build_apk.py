@@ -43,9 +43,9 @@ LABEL = "Starling"
 # CI builds, signed with that repository's test key: the release key stays out of it.
 DEV_SUFFIX = ".dev"
 VARIANTS = {"dev": (DEV_SUFFIX, " Dev"), "preview": (".preview", " Preview")}
-VERSION_NAME = "0.9.0"
+VERSION_NAME = "0.9.0-legacy.1"
 VERSION_CODE = 14
-MIN_SDK = 26  # AAudio (cpal)
+MIN_SDK = 25  # Legacy Android 7.1 experiment: audio disabled
 TARGET_SDK = 35
 PLATFORM = 36
 BUILD_TOOLS = "35.0.0"
@@ -200,7 +200,8 @@ def build_library(profile, ndk, sdk, abi=ABI, packages=("horizon-android",)):
         "cargo", "ndk", "-t", abi, "--platform", MIN_SDK,
         # More packages than the game only for native mod libraries (tools/android_native_sdk.py `mods`), built
         # beside it with the same features and flags, so the game's crates are the ones the APK ships.
-        "build", BUILD_STD, "--profile", profile, *(flag for p in packages for flag in ("-p", p)),
+        "build", BUILD_STD, "--profile", profile, "--no-default-features",
+        *(flag for p in packages for flag in ("-p", p)),
         cwd=ROOT, env=env,
     )
 
