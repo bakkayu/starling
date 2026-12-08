@@ -2,10 +2,12 @@ package io.github.juanluci.starling;
 
 import android.content.Context;
 import android.content.pm.PackageManager;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -164,8 +166,14 @@ final class NativeMods {
 
     /** A small text file's trimmed contents, null when it cannot be read. */
     private static String read(File file) {
-        try {
-            return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim();
+        try (FileInputStream input = new FileInputStream(file);
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                bytes.write(buffer, 0, count);
+            }
+            return new String(bytes.toByteArray(), StandardCharsets.UTF_8).trim();
         } catch (IOException e) {
             return null;
         }
@@ -174,7 +182,9 @@ final class NativeMods {
     private static void write(File file, String text) {
         try {
             file.getParentFile().mkdirs();
-            Files.write(file.toPath(), text.getBytes(StandardCharsets.UTF_8));
+            try (FileOutputStream output = new FileOutputStream(file)) {
+                output.write(text.getBytes(StandardCharsets.UTF_8));
+            }
         } catch (IOException e) {
             // Best effort: the count or notice is lost.
         }
