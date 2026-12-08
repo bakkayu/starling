@@ -151,7 +151,7 @@ jobs:
           tools="$ANDROID_HOME/build-tools/35.0.0"
           test -f "$apk"
           "$tools/aapt2" dump badging "$apk" | tee target/android/legacy-badging.txt
-          grep -Fx "sdkVersion:'25'" target/android/legacy-badging.txt
+          grep -Ex "(minSdkVersion|sdkVersion):'25'" target/android/legacy-badging.txt
           python3 - "$apk" <<'PY'
           import sys, zipfile
           with zipfile.ZipFile(sys.argv[1]) as z:
@@ -161,7 +161,8 @@ jobs:
               assert "lib/armeabi-v7a/libhorizon_android.so" in libs, libs
           PY
           "$tools/apksigner" verify --min-sdk-version 25 --verbose "$apk"
-          readelf="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          ndk="${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk/28.2.13676358}"
+          readelf="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
           "$readelf" -h -d target/android/libhorizon_android.so | tee target/android/legacy-elf.txt
           grep -E 'Class:[[:space:]]+ELF32' target/android/legacy-elf.txt
           grep -E 'Machine:[[:space:]]+ARM([[:space:]]|$)' target/android/legacy-elf.txt
